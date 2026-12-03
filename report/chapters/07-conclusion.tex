@@ -1,5 +1,32 @@
 \chapter{Conclusion}
+\label{ch:conclusion}
 
-\draftnote{Answer the three research questions with the final checked results.
-State the best configuration on each dataset at 50 alerts, the observed effects
-of history, and the additional cases detected at a budget of 100.}
+At 50 alerts per day, HistGradientBoosting detected the most fraud on both
+datasets. On Handbook, the leading configuration used A+B. It detected
+1,515 frauds over 63 days (24.05 per day), 258 more than the amount baseline.
+On Sparkov, the leading configuration used A and detected 566 frauds
+(8.98 per day), 129 more than the baseline. Recall@50 was 28.12\% on
+Handbook and 73.41\% on Sparkov for these configurations. Each dataset had
+the same review budget, and the alert lists covered different shares of
+their transaction streams (Table~\ref{tab:top50}).
+
+The measured gain from transaction history depended on the dataset. On
+Handbook, moving from A to A+B increased daily detections by 4.37 for
+HistGradientBoosting, 1.92 for Isolation Forest and 2.94 for Logistic
+Regression. On Sparkov, the corresponding changes were decreases of 0.05,
+1.05 and 0.38 cases per day. The HistGradientBoosting variants shared the
+same leaf cap and seed. Some of the other comparisons also changed selected
+hyperparameters (Table~\ref{tab:history}).
+
+Increasing the daily budget to 100 raised the detection totals for the
+leading configurations from 1,515 to 1,671 on Handbook and from 566 to 648
+on Sparkov, yielding 156 and 82 additional cases, respectively. This
+required 3,150 extra reviews per dataset over the test period. The amount
+baseline gained 67 additional detections on Handbook and 113 on Sparkov
+(Table~\ref{tab:budgets}).
+
+These results identify the strongest tested configuration for each dataset
+at the chosen budget. The history comparisons and the yield of additional
+reviews are specific to the two simulated test periods. Evaluation on live
+transactions would be needed to establish whether the same rankings and
+review yields transfer to operational use.

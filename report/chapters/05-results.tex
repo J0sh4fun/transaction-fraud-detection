@@ -1,8 +1,12 @@
 \chapter{Results}
+\label{ch:results}
 
 \section{Performance at 50 alerts per day}
 Table~\ref{tab:top50} compares six machine learning configurations and the
-amount baseline on each dataset over its full 63-day test period.
+amount baseline over 63 test days per dataset. Each method produced 3,150
+alerts per dataset. Precision@50 uses these alerts as its denominator.
+Recall@50 uses the total number of labeled frauds, which was 5,388 on
+Handbook and 771 on Sparkov.
 
 {\small
 \begin{longtable}{@{}lllrrrr@{}}
@@ -21,11 +25,21 @@ Dataset & Method & Set & Detected & Cases/day & Precision & Recall \\
 \end{longtable}
 }
 
+On Handbook, HistGradientBoosting with A+B detected 1,515 frauds (24.05 per
+day), compared with 1,257 (19.95 per day) for the amount baseline. The gain
+was 258 detections with the same review workload. Precision@50 increased
+from 39.90\% to 48.10\%, and Recall@50 increased from 23.33\% to 28.12\%.
+On Sparkov, HistGradientBoosting with A detected 566 frauds (8.98 per day),
+compared with 437 (6.94 per day) for the baseline, a gain of 129 detections.
+Precision@50 increased from 13.87\% to 17.97\%, and Recall@50 increased
+from 56.68\% to 73.41\%. The two leading models therefore detected more
+frauds than the amount baseline at the same daily budget on both datasets.
+
 \clearpage
-\section{History features and the review budget}
-Table~\ref{tab:history} shows the change in mean daily fraud detections after
-augmenting set A with transaction history. Table~\ref{tab:budgets} reports
-cumulative detections at each budget and detections at ranks 51--100.
+\section{Effect of transaction history}
+Table~\ref{tab:history} reports the difference between A+B and A in mean
+daily fraud detections at 50 alerts. Each difference uses the total change
+in detected cases divided by 63, before rounding.
 
 {\small\setlength{\LTleft}{\fill}
 \begin{longtable}{@{}lrr@{}}
@@ -39,6 +53,20 @@ Model & Handbook & Sparkov \\
 \tablerows{build/history.tex}
 \end{longtable}
 }
+
+All three algorithms detected more frauds with A+B on Handbook and fewer
+with A+B on Sparkov. For HistGradientBoosting, both variants used the same
+maximum of 15 leaf nodes and the same seed. Adding history corresponded to
+275 more detections on Handbook and three fewer on Sparkov. Logistic
+Regression used a different regularization setting for each feature set,
+and Isolation Forest used different sample caps on Sparkov. Those
+comparisons describe the tested feature sets together with their chosen
+settings.
+
+\section{Effect of the review budget}
+Table~\ref{tab:budgets} reports cumulative detections at each daily cutoff.
+The final column counts only frauds at ranks 51--100 in the same daily
+rankings.
 
 {\small
 \begin{longtable}{@{}lllrrrrr@{}}
@@ -57,10 +85,33 @@ Dataset & Method & Set & Top 10 & Top 25 & Top 50 & Top 100 & 51--100 \\
 \end{longtable}
 }
 
+At 10 and 25 alerts on Handbook, the amount baseline and Logistic
+Regression with A tied for the largest detection counts, with 626 and
+1,170 frauds, respectively. HistGradientBoosting with A+B led at 50 and
+100 alerts. On Sparkov, HistGradientBoosting with A+B led at 10 and 25
+alerts, and its A variant led at 50 and 100 alerts.
+
+Expanding the budget from 50 to 100 added 156 detections for the leading
+Handbook configuration and 82 for the leading Sparkov configuration. The
+amount baseline gained 67 and 113 detections, respectively. For each method,
+the increase required 3,150 additional reviews per dataset. The added ranks
+had a fraud yield of 4.95\% on Handbook and 2.60\% on Sparkov for the leading
+configurations, compared with 48.10\% and 17.97\% in their first 50 alerts.
+
 \clearpage
 \section{Weekly results}
 Figure~\ref{fig:weekly} groups the test period into nine consecutive seven-day
-blocks starting on the first test date of each dataset.
+blocks starting on the first test date of each dataset. Each point is the
+total number of fraud detections in that block divided by seven.
+
+The leading configuration on Handbook, HistGradientBoosting with A+B,
+outperformed the amount baseline in all nine weeks and led all methods in
+eight weeks. In week 8, Logistic Regression with A+B detected 142 frauds,
+one more than HistGradientBoosting with A+B. On Sparkov, both
+HistGradientBoosting variants outperformed the amount baseline in every
+week. The A variant led A+B in five weeks, A+B led in three, and they tied
+in week 6. The three-case aggregate advantage for A on Sparkov was small
+relative to the variation between weeks.
 
 \begin{figure}[htbp]
   \centering
@@ -68,6 +119,3 @@ blocks starting on the first test date of each dataset.
   \caption{Weekly mean fraud detections per day at a budget of 50 alerts}
   \label{fig:weekly}
 \end{figure}
-
-\draftnote{Interpret the differences between the amount baseline and the best
-model, and discuss the budget at which each lead is observed.}
