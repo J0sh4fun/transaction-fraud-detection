@@ -6,8 +6,11 @@
 Table~\ref{tab:error-cases} traces three outcomes per dataset for
 HistGradientBoosting with 15 maximum leaf nodes. Each rank is computed within
 the transaction's calendar day. Ranks of 50 or better enter the review list.
-The labels in the table come from the datasets. The cases illustrate
-individual outcomes at this cutoff.
+The labels in the table come from the datasets. The Handbook cases show
+transactions that entered or left the top 50 when switching from A to A+B.
+The Sparkov cases show a detected fraud, a false alert and a missed fraud
+with A+B. For each category, we selected the first eligible transaction by
+date and then by its A+B rank.
 
 \begin{table}[!htbp]
   \centering\small
@@ -58,7 +61,9 @@ and~\ref{tab:history}). With HistGradientBoosting, the difference was 275 more
 detections on Handbook (4.37 per day) and three fewer on Sparkov (0.05 per
 day). The Sparkov difference was small and varied by week. A+B gained ten
 detections in Sparkov's third test week, for example, while losing six in
-its first week.
+its first week. Logistic Regression detected 2.94 more fraud cases per day
+on Handbook and 0.38 fewer on Sparkov. Isolation Forest detected 1.92 more
+per day on Handbook and 1.05 fewer on Sparkov.
 
 Handbook had 603,785 test transactions and 5,388 frauds. Sparkov had
 164,600 transactions and 771 frauds. The review list contained 3,150 alerts
