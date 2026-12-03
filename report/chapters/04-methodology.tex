@@ -1,14 +1,95 @@
 \chapter{Methodology and Experimental Design}
+\label{ch:methodology}
 
-\section{Candidate selection}
-Validation uses 24 candidate runs across two datasets, two feature sets and
-three algorithms. Each algorithm contributes two configurations per dataset
-and feature set. The mean number of fraud cases detected per day at a budget
-of 50 determines the selected configuration. Ties favor the smaller parameter
-value. The 12 selected configurations are refitted on the first 120 days
-before scoring the final 63 days.
+\section{Model-specific preprocessing and leakage prevention}
+\label{sec:preprocessing}
+Each model receives strictly the allow-listed feature columns of Set~A (5
+features) or Set~A+B (10 features) defined in Table~\ref{tab:feature-definitions}
+of Chapter~\ref{ch:data}. Programmatic column validation blocks any identifier
+(\texttt{transaction\_id}, \texttt{entity\_id}, \texttt{TERMINAL\_ID}), timestamp,
+split indicator, binary label, or source fraud-scenario code
+(\texttt{TX\_FRAUD\_SCENARIO}) from entering the model feature matrix.
 
-\section{Daily ranking and metrics}
+All learned preprocessing statistics are encapsulated inside a
+\texttt{scikit-learn} \texttt{Pipeline} \citep{pedregosa2011scikit} and fitted
+exclusively on the active training window (days 1--90 during validation; days
+1--120 during final test refitting), preventing validation or test information
+from leaking into imputation medians or scaling parameters. Table~\ref{tab:preprocessing}
+summarizes the pipeline applied to each algorithm.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Model-specific preprocessing pipelines for feature sets A and A+B}
+  \label{tab:preprocessing}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}%
+    >{\raggedright\arraybackslash}p{0.34\linewidth}%
+    >{\raggedright\arraybackslash}p{\dimexpr0.41\linewidth-4\tabcolsep\relax}@{}}
+    \toprule
+    Algorithm & Continuous features & History flag (\path{missing_history}) \\
+    \midrule
+    Logistic Regression & Median imputation (train) followed by \texttt{StandardScaler} & Constant imputation with \(1.0\); kept unscaled in \(\{0, 1\}\) \\
+    Isolation Forest & Median imputation (train); kept unscaled & Constant imputation with \(1.0\) \\
+    HistGradientBoosting & Cast to \texttt{float64}; preserve native \texttt{NaN} values & Constant imputation with \(1.0\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Transactions from cold-start entities (new customers or cards with no prior
+events) have \path{missing_history} set to \(1\) and \texttt{NaN} values in
+\path{seconds_since_previous} and \path{amount_to_median_7d}. In Set~A+B,
+Handbook contains 12,030, 769 and 1,716 missing entries across train, validation
+and test, respectively, while Sparkov contains 1,947, 20 and 17 missing entries.
+After preprocessing, Logistic Regression and Isolation Forest have zero missing
+inputs, whereas HistGradientBoosting routes missing entries natively; every
+cold-start transaction is verified to receive a finite \(\mathrm{risk\_score}\).
+
+\section{Validation experiments and candidate selection}
+\label{sec:validation}
+Model selection runs on the 30-day validation split (days 91--120: 287,364
+transactions with 2,532 frauds on Handbook; 66,638 transactions with 385 frauds
+on Sparkov) after training on the 90-day training split (863,006 Handbook;
+174,016 Sparkov). History features for Set~A+B are computed once chronologically
+over the full table so validation rows inherit prior training activity without
+using future records. All runs fix the random seed to \(42\).
+
+Each algorithm contributes two candidate hyperparameter values per dataset and
+feature set, yielding \(2 \times 2 \times 3 \times 2 = 24\) candidate runs:
+\begin{itemize}
+  \item \textbf{Isolation Forest}: \(\texttt{max\_samples} \in \{256, 1024\}\),
+  \item \textbf{Logistic Regression}: \(C \in \{0.1, 1.0\}\) with \(L_2\) penalty and \(\texttt{max\_iter} = 1000\),
+  \item \textbf{HistGradientBoosting}: \(\texttt{max\_leaf\_nodes} \in \{15, 31\}\).
+\end{itemize}
+
+Isolation Forest is fitted on all transactions in the active training window
+without using their labels. Logistic Regression and HistGradientBoosting use
+the binary fraud labels and return the predicted probability of class~1 as
+the risk score. Other estimator parameters retain their defaults in the locked
+library version. In particular, HistGradientBoosting uses a learning rate of
+\(0.1\), at most 100 boosting iterations and automatic early stopping. With
+these dataset sizes, early stopping holds out \(10\%\) of the active training
+window internally \citep{sklearn-hgb}; it does not use the separate 30-day
+validation split or any test transactions.
+
+Within each group defined by dataset, algorithm and feature set,
+we select the configuration with the higher mean daily fraud detections at
+\(K = 50\) over the 30 validation days (equivalently, higher total \(\mathrm{TP}(50)\)).
+When both candidates tie, the protocol selects the smaller parameter value.
+Ten groups were decided strictly by higher validation detections, and two tied
+groups (Logistic Regression with Set~A on both Handbook at 598/1,500 detections
+and Sparkov at 275/1,500 detections) resolved to \(C = 0.1\). Here, 1,500 is the
+number of reviewed alerts, not the total number of frauds. The resulting 12
+locked configurations are listed in Table~\ref{tab:configs} (Appendix~\ref{app:configs}).
+Prior to scoring the test split, an end-to-end dry run on days 1--113 predicting
+days 114--120 verified schema, runtime and test-split isolation across all 12
+locked models.
+
+\section{Test refitting, daily ranking, and metrics}
+\label{sec:ranking-metrics}
+Once all Stage~4 data and protocol audits passed, each of the 12 locked
+configurations was refitted on the first 120 days (\(\text{train} + \text{validation}\):
+1,150,370 transactions on Handbook; 240,654 on Sparkov) with \(\text{seed} = 42\)
+and used to score all 63 test days (603,785 Handbook; 164,600 Sparkov).
+
 For each date and dataset, the amount baseline ranks by amount and each model
 ranks by risk score, both in descending order. Transaction IDs break ties in
 ascending order. Handbook IDs use numeric order and Sparkov IDs use
@@ -24,6 +105,11 @@ confirmed frauds in the test set. Over 63 test days,
   \mathrm{Recall@50} &= \mathrm{TP}(50)/F.
 \end{aligned}
 \]
-
-\draftnote{Describe the preprocessing used by each algorithm and list the
-candidate parameter values.}
+To ensure nested review lists, ranks 1--50 are always a prefix of ranks 1--100,
+and incremental yield from doubling the budget is defined as
+\(\mathrm{TP}(100) - \mathrm{TP}(50)\).
+Scores are ranked at their saved precision without further rounding. Period
+precision and recall are computed from pooled counts, rather than by averaging
+daily ratios. The evaluator assigns zero to a ratio with a zero denominator;
+in particular, a day without fraud has daily recall zero. These conventions do
+not change the pooled test recall, since both test sets contain fraud.

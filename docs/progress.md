@@ -28,5 +28,5 @@ Luồng trạng thái `Chưa làm → Đang làm → Chờ duyệt → Đạt`. 
 | 5.4 | Chạy đối chứng, tổng hợp 14 dòng và phân tích ngân sách | TV4 | Ngày 17 | [Bảng 14 dòng, Top K và biểu đồ tuần](evaluation-stage-5.md) | [Đối chiếu một ngày trên mỗi nguồn](evaluation-stage-5.md#đối-chiếu-cho-tv3) | TV3 | Đạt |
 | 6.1 | Viết phần bài toán, dữ liệu và đặc trưng | TV1 | Ngày 21 | — | — | TV2 | Chưa làm |
 | 6.2 | Viết phần phân tích lỗi và giới hạn dữ liệu | TV2 | Ngày 21 | — | — | TV1 | Chưa làm |
-| 6.3 | Viết phần phương pháp và kiểm tra khả năng tái lập | TV3 | Ngày 21 | — | — | TV4 | Chưa làm |
+| 6.3 | Viết phần phương pháp và kiểm tra khả năng tái lập | TV3 | Ngày 21 | [Chương 2, 4 và phụ lục tái lập](ml-stage-6.md#phạm-vi-bàn-giao) | [Nhật ký tái tạo bảng 14 dòng và 126 dòng tuần](ml-stage-6.md#nhật-ký-tái-lập-kết-quả-từ-điểm-đã-lưu) | TV4 | Chờ TV4 nghiệm thu |
 | 6.4 | Ghép báo cáo, slide, notebook demo và tổng duyệt | TV4 | Ngày 21 | — | — | TV3 | Chưa làm |

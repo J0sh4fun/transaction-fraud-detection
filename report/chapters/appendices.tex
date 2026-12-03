@@ -1,7 +1,9 @@
 \chapter{Selected Model Configurations}
+\label{app:configs}
 
-Table~\ref{tab:configs} lists the configurations selected on validation and
-refitted before test scoring.
+Table~\ref{tab:configs} lists the 12 configurations selected on the 30-day
+validation split and refitted on the first 120 days (\(\text{train} + \text{validation}\))
+before scoring the 63-day test period.
 
 {\small
 \begin{longtable}{@{}llllrr@{}}
@@ -21,13 +23,140 @@ Dataset & Model & Set & Parameter & Value & Seed \\
 }
 
 \chapter{Reproducing the Test Results}
+\label{app:reproduce}
 
-From the repository root, run the evaluation against the saved test scores.
+\section{Locked environment and reproduction commands}
+The official scoring run and the reproduction check use the following versions:
+\begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Component & Recorded value \\
+    \midrule
+    Scoring code & Commit \texttt{2297c52} \\
+    Random seed & 42 \\
+    Python & 3.11.9 \\
+    Model libraries & \texttt{numpy==2.4.6}, \texttt{pandas==3.0.6} \\
+                   & \texttt{scikit-learn==1.9.1} \\
+    Plotting check & \texttt{matplotlib==3.11.2} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+The report checkout also includes the later evaluation scripts. The locked
+configuration and normalized 183-day datasets have the following SHA-256
+checksums; each checksum occupies its own line:
+\begin{itemize}
+  \item \path{configs/final_models_stage4.json}\par\nobreak
+    {\small\ttfamily 1748fd9eca3754f7bcb3bfca5e673c05553210b520a86e38c1e087a0ab24777c\par}
+  \item \path{data/handbook_183_days.csv.gz}\par\nobreak
+    {\small\ttfamily a529dc8007fa01451da7088fbd7272aa9405c32b7adf45efa69ca0bebaddbcb6\par}
+  \item \path{data/sparkov_183_days.csv.gz}\par\nobreak
+    {\small\ttfamily b7eaabf5c72009d579a942705b62434a658b82c1bf6d75a1fe4ffb57a1895031\par}
+\end{itemize}
+
+Individual score-file hashes are recorded in \path{data/stage5_test_runs.csv}.
+The evaluator verifies both dataset hashes, all 12 score-file hashes and the
+agreement between the locked model configuration, run log and result template.
+The configuration hash can also be inspected with \texttt{Get-FileHash}:
 \begin{verbatim}
-python scripts/evaluate_test_stage5.py --output-dir report/build/check
+Get-FileHash configs/final_models_stage4.json -Algorithm SHA256
 \end{verbatim}
-The command regenerates the 14-row test summary and the nine-week breakdown.
-Compare those CSVs against the saved outputs in the \texttt{data} directory.
 
-\draftnote{Record the run environment and the outcome of the independent
-comparison. Add one daily top-\(K\) worked example.}
+\begin{samepage}
+Run commands in PowerShell from the repository root. A backtick continues a
+command and must end its line. The following optional command retrains the 12
+locked models and replaces the saved scores and run log. Use a separate checkout
+to retain the original artifacts.
+\begin{verbatim}
+python scripts/run_final_models.py --mode test `
+    --dataset all --confirm-stage4-approved
+\end{verbatim}
+\end{samepage}
+
+\section{Reproduction from saved scores}
+Retraining is not required to reproduce the evaluation. Using the supplied
+score files avoids differences caused by a changed training environment.
+To regenerate the 14-row test summary and nine-week breakdown directly from the
+saved test scores, run:
+\begin{verbatim}
+python scripts/evaluate_test_stage5.py `
+    --output-dir report/build/check
+if ($LASTEXITCODE -ne 0) { throw "Evaluation failed" }
+\end{verbatim}
+
+Then compare both regenerated CSVs with the supplied results, normalizing only
+Windows line endings. A successful check prints two \texttt{MATCH} lines:
+\begin{verbatim}
+$files = @(
+    "test_results_stage5.csv",
+    "test_weekly_stage5.csv"
+)
+foreach ($name in $files) {
+    $expected = Get-Content -Raw "data/$name"
+    $actual = Get-Content -Raw "report/build/check/$name"
+    if (($expected -replace "`r`n", "`n") -cne
+        ($actual -replace "`r`n", "`n")) {
+        throw "Mismatch: $name"
+    }
+    Write-Output "MATCH: $name"
+}
+\end{verbatim}
+
+After a successful comparison, generate the report assets and build the PDF:
+\begin{verbatim}
+python report/generate_assets.py
+.\report\build.ps1
+\end{verbatim}
+The asset generator reads the verified reference CSVs in \path{data/}, rather
+than the check directory. The build also runs the generator, so the first
+command can be omitted when building the full report. After the first build
+has cached the TeX resources, \texttt{-Offline} requests a cached build.
+Use \texttt{-Final} only after all members have removed their editorial notes.
+
+\section{Independent verification outcome}
+An independent reproduction run of \path{scripts/evaluate_test_stage5.py}
+verified SHA-256 digests across both locked datasets and all 12 saved score
+files, covering 4,610,310 test predictions (\(6 \times 603{,}785\) Handbook rows
+plus \(6 \times 164{,}600\) Sparkov rows) with zero missing, duplicate, or
+non-finite scores. Comparing the regenerated files in \path{report/build/check/}
+against \path{data/test_results_stage5.csv} and \path{data/test_weekly_stage5.csv}
+confirmed exact line-normalized equality across all 14 summary rows and 126 weekly
+rows. The leading top-50 benchmarks match identically: \textbf{24.05 cases/day}
+(\(1{,}515\) detections, \(+156\) cases at ranks 51--100) for HistGradientBoosting~A+B
+on Handbook, and \textbf{8.98 cases/day} (\(566\) detections, \(+82\) cases at
+ranks 51--100) for HistGradientBoosting~A on Sparkov.
+
+\clearpage
+\section{Daily top-\(K\) worked example}
+Table~\ref{tab:topk-example} illustrates the daily ranking and tie-breaking
+protocol on the first test day of each dataset using its leading model.
+Handbook day \texttt{2018-07-30} contains 9,648 transactions and 90 frauds.
+For HistGradientBoosting~A+B, two transactions have the same score of
+\(0.117824\). Numeric ID order places \texttt{1153655} at rank~49 and
+\texttt{1157950} at rank~50. Rank~51 has score \(0.107434\).
+
+Sparkov day \texttt{2019-05-02} contains 1,752 transactions and 14 frauds.
+HistGradientBoosting~A captures 12 frauds in the first 50 alerts and 13 in the
+first 100. Its rank-50 transaction is
+\begin{quote}
+  \path{ceaae3d848c7e94c4f10f00dcf0df123}
+\end{quote}
+with score \(0.04466\), followed by rank~51 at \(0.038389\). The Handbook
+daily precision and recall at 50 are \(27/50=54\%\) and \(27/90=30\%\).
+The corresponding Sparkov values are \(12/50=24\%\) and
+\(12/14\approx85.71\%\). These are single-day checks, not the pooled test
+metrics. A day with fewer than \(K\) transactions contributes only its actual
+reviews to the precision denominator.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{First test day top-\(K\) counts for the leading models}
+  \label{tab:topk-example}
+  \begin{tabular}{@{}llrrrrrr@{}}
+    \toprule
+    Dataset & Date & \(n_d\) & \(F_d\) & TP@10 & TP@25 & TP@50 & TP@100 \\
+    \midrule
+    Handbook & 2018-07-30 & 9,648 & 90 & 9 & 21 & 27 & 29 \\
+    Sparkov & 2019-05-02 & 1,752 & 14 & 8 & 9 & 12 & 13 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
