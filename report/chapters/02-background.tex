@@ -1,13 +1,72 @@
 \chapter{Background and Related Work}
+\label{ch:background}
 
 \section{Fraud detection under a review budget}
-Daily top-\(K\) evaluation measures performance at the point where investigators
-must decide which transactions to review. The amount baseline ranks transactions
-from highest to lowest amount.
+Operational fraud teams rarely inspect every flagged transaction; instead, human
+investigators review a bounded number of highest-priority alerts each day
+\citep{dalpozzolo2014learned}. Because fraud accounts for less than \(1\%\) of
+transactions in both benchmark streams (\(0.89\%\) in Handbook test and \(0.47\%\)
+in Sparkov test), global classification metrics such as accuracy are dominated
+by legitimate transactions and do not reflect investigative utility. Evaluation
+must therefore focus on ranking quality at the operational cutoff, measured here
+by daily top-\(K\) precision, recall and fraud detections per day under a primary
+budget of \(K = 50\) alerts per dataset per day \citep{dalpozzolo2014learned}.
+
+A simple operational benchmark is the \emph{amount baseline}, which ranks
+transactions within each dataset and calendar day in descending order of
+transaction amount. This non-learning rule prioritizes the largest financial
+exposures and sets a transparent reference point that machine learning models
+must outperform under the same daily review capacity.
 
 \section{Anomaly detection and supervised models}
-Isolation Forest assigns scores based on how readily a transaction can be isolated.
-Logistic Regression and HistGradientBoosting learn from labelled examples.
+We evaluate three model families representing distinct inductive biases on
+tabular transaction data, implemented in \texttt{scikit-learn}
+\citep{pedregosa2011scikit}:
 
-\draftnote{Add primary references for each algorithm and for evaluation under
-an alert budget.}
+\begin{itemize}
+  \item \textbf{Isolation Forest} \citep{liu2008isolation} is an unsupervised
+  tree-ensemble anomaly detector that partitions observations using random
+  feature splits. Unusual observations tend to require shorter path lengths
+  to isolate. In \texttt{scikit-learn}, \path{decision_function} assigns lower
+  values to more anomalous observations. We therefore use
+  \[
+    \mathrm{risk\_score}(x) = -\mathrm{decision\_function}(x)
+  \]
+  so that higher scores consistently receive higher review priority. The
+  subsample size \texttt{max\_samples} controls the locality of isolation.
+
+  \item \textbf{Logistic Regression} \citep{cox1958regression} is a linear
+  probabilistic classifier that models the log-odds of fraud as a linear
+  combination of standardized predictors with \(L_2\) regularization controlled
+  by the inverse penalty parameter \(C\). It outputs estimated fraud
+  probabilities \(\hat{P}(y=1 \mid x)\) as the risk score, but assumes additive
+  linear effects on transformed features and requires complete, scaled numeric
+  inputs.
+
+  \item \textbf{HistGradientBoosting} \citep{friedman2001greedy,ke2017lightgbm}
+  is a histogram-based gradient boosted decision tree classifier
+  in \texttt{scikit-learn}. By binning continuous features into
+  discrete histograms and growing trees sequentially to minimize log-loss, it
+  captures non-linear interactions and threshold effects while controlling tree
+  complexity via \path{max_leaf_nodes}. Its implementation is inspired by
+  LightGBM and supports native missing-value routing during split learning
+  \citep{sklearn-hgb},
+  allowing transactions with missing history to follow learned default branches
+  without imputation.
+\end{itemize}
+
+\section{Evaluation under daily alert budgets}
+Unlike threshold-based evaluation, daily top-\(K\) ranking directly enforces
+fixed review capacity on every calendar day \citep{dalpozzolo2014learned}. Let
+each model assign one finite \(\mathrm{risk\_score}\) per transaction. Sorting
+descending within each day and evaluating at \(K \in \{10, 25, 50, 100\}\)
+allows us to compare both alert precision at the primary budget (\(K = 50\)) and
+incremental detection yield if review capacity doubles to \(K = 100\).
+Comparing a transaction-level feature set (Set~A) against a history-augmented
+set (Set~A+B) evaluates the ranking benefit of each feature set after selecting
+its hyperparameter on validation. This is not a controlled comparison of
+features alone: Logistic Regression uses different values of \(C\) for A and
+A+B on both datasets, and Isolation Forest uses different subsample sizes on
+Sparkov. Their observed differences can therefore reflect both feature changes
+and parameter selection. HistGradientBoosting uses the same selected leaf limit
+for both feature sets on each dataset.
