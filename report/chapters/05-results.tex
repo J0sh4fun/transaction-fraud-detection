@@ -1,0 +1,73 @@
+\chapter{Results}
+
+\section{Performance at 50 alerts per day}
+Table~\ref{tab:top50} compares six machine learning configurations and the
+amount baseline on each dataset over its full 63-day test period.
+
+{\small
+\begin{longtable}{@{}lllrrrr@{}}
+\caption{Test performance at 50 alerts per day}\label{tab:top50}\\
+\toprule
+Dataset & Method & Set & Detected & Cases/day & Precision & Recall \\
+\midrule
+\endfirsthead
+\toprule
+Dataset & Method & Set & Detected & Cases/day & Precision & Recall \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\tablerows{build/top50.tex}
+\end{longtable}
+}
+
+\clearpage
+\section{History features and the review budget}
+Table~\ref{tab:history} shows the change in mean daily fraud detections after
+augmenting set A with transaction history. Table~\ref{tab:budgets} reports
+cumulative detections at each budget and detections at ranks 51--100.
+
+{\small\setlength{\LTleft}{\fill}
+\begin{longtable}{@{}lrr@{}}
+\caption{Change in fraud detections per day from A to A+B at 50 alerts}\label{tab:history}\\
+\toprule
+Model & Handbook & Sparkov \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\tablerows{build/history.tex}
+\end{longtable}
+}
+
+{\small
+\begin{longtable}{@{}lllrrrrr@{}}
+\caption{Test detections at four daily review budgets}\label{tab:budgets}\\
+\toprule
+Dataset & Method & Set & Top 10 & Top 25 & Top 50 & Top 100 & 51--100 \\
+\midrule
+\endfirsthead
+\toprule
+Dataset & Method & Set & Top 10 & Top 25 & Top 50 & Top 100 & 51--100 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\tablerows{build/budgets.tex}
+\end{longtable}
+}
+
+\clearpage
+\section{Weekly results}
+Figure~\ref{fig:weekly} groups the test period into nine consecutive seven-day
+blocks starting on the first test date of each dataset.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{build/weekly.pdf}
+  \caption{Weekly mean fraud detections per day at a budget of 50 alerts}
+  \label{fig:weekly}
+\end{figure}
+
+\draftnote{Interpret the differences between the amount baseline and the best
+model, and discuss the budget at which each lead is observed.}

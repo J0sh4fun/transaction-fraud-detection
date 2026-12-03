@@ -1,0 +1,33 @@
+\chapter{Selected Model Configurations}
+
+Table~\ref{tab:configs} lists the configurations selected on validation and
+refitted before test scoring.
+
+{\small
+\begin{longtable}{@{}llllrr@{}}
+\caption{Validation-selected configurations used on the test sets}\label{tab:configs}\\
+\toprule
+Dataset & Model & Set & Parameter & Value & Seed \\
+\midrule
+\endfirsthead
+\toprule
+Dataset & Model & Set & Parameter & Value & Seed \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\tablerows{build/configurations.tex}
+\end{longtable}
+}
+
+\chapter{Reproducing the Test Results}
+
+From the repository root, run the evaluation against the saved test scores.
+\begin{verbatim}
+python scripts/evaluate_test_stage5.py --output-dir report/build/check
+\end{verbatim}
+The command regenerates the 14-row test summary and the nine-week breakdown.
+Compare those CSVs against the saved outputs in the \texttt{data} directory.
+
+\draftnote{Record the run environment and the outcome of the independent
+comparison. Add one daily top-\(K\) worked example.}

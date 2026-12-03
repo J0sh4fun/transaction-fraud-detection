@@ -1,0 +1,152 @@
+\chapter{Data and Feature Engineering}
+\label{ch:data}
+
+\section{Sources and normalization}
+The Fraud Detection Handbook provides simulated transactions organized by
+calendar day \citep{handbook}. We use the 183 available days from 1 April to
+30 September 2018, with customer IDs as the unit of transaction history.
+Sparkov provides simulated card transactions \citep{sparkov}. We combine the
+two source CSVs and select the first 183 complete calendar days in the
+observed timestamp range, from 2 January to 3 July 2019. The first recorded
+event is at 00:00:18 on 1 January 2019, so that date falls outside the
+complete-day selection. Card IDs are stored as text to preserve every digit.
+
+Both sources use the same normalized schema, summarized in
+Table~\ref{tab:normalized-schema}. Timestamps retain the source clock and
+second-level precision. Transaction IDs are unique within each dataset and
+support data audits and deterministic tie-breaking. The binary target is
+\(1\) for fraud and \(0\) for a legitimate transaction.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Mapping from source fields to the normalized transaction schema}
+  \label{tab:normalized-schema}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Common field & Handbook & Sparkov \\
+    \midrule
+    \texttt{dataset} & Constant \texttt{handbook} & Constant \texttt{sparkov} \\
+    \texttt{transaction\_id} & \texttt{TRANSACTION\_ID} & \texttt{trans\_num} \\
+    \texttt{timestamp} & \texttt{TX\_DATETIME} & \texttt{trans\_date\_trans\_time} \\
+    \texttt{entity\_id} & \texttt{CUSTOMER\_ID} & \texttt{cc\_num} \\
+    \texttt{amount} & \texttt{TX\_AMOUNT} & \texttt{amt} \\
+    \texttt{label} & \texttt{TX\_FRAUD} & \texttt{is\_fraud} \\
+    \texttt{split} & Chronological assignment & Chronological assignment \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Chronological split}
+We use the first 90 days for model fitting, the next 30 days for choosing
+configurations and the final 63 days for testing
+(Figure~\ref{fig:split-timeline}). Once configurations are fixed, the first
+120 days form the fitting period for the final models. Each calendar day
+belongs to exactly one split. Checks against the source records confirmed
+that the retained days are consecutive and that the transaction IDs,
+timestamps, entity IDs, amounts and labels match the sources.
+
+\begin{figure}[!htbp]
+  \centering
+  \fbox{\strut\shortstack{Training\\Days 1--90 (90 days)}}\quad
+  \(\longrightarrow\)\quad
+  \fbox{\strut\shortstack{Validation\\Days 91--120 (30 days)}}\quad
+  \(\longrightarrow\)\quad
+  \fbox{\strut\shortstack{Test\\Days 121--183 (63 days)}}
+  \caption{Chronological split applied independently to each dataset}
+  \label{fig:split-timeline}
+\end{figure}
+
+Table~\ref{tab:split} gives the inclusive date ranges and counts after
+normalization. The observed test fraud rate is \(0.89\%\) in Handbook
+and \(0.47\%\) in Sparkov. In both test periods, a full budget of 50 per day
+produces 3,150 alerts. That represents \(0.52\%\) of Handbook test
+transactions and \(1.91\%\) of Sparkov test transactions. Thus a common
+daily budget covers different fractions of the two transaction streams.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Date ranges, transaction counts and fraud labels by dataset and split}
+  \label{tab:split}
+  \begin{tabular}{@{}lllrrr@{}}
+    \toprule
+    Dataset & Split & Dates (inclusive) & Days & Transactions & Fraud \\
+    \midrule
+    Handbook & Training   & 2018-04-01 to 2018-06-29 & 90 & 863,006 & 6,761 \\
+    Handbook & Validation & 2018-06-30 to 2018-07-29 & 30 & 287,364 & 2,532 \\
+    Handbook & Test       & 2018-07-30 to 2018-09-30 & 63 & 603,785 & 5,388 \\
+    Handbook & Total      & 2018-04-01 to 2018-09-30 & 183 & 1,754,155 & 14,681 \\
+    \addlinespace
+    Sparkov & Training   & 2019-01-02 to 2019-04-01 & 90 & 174,016 & 1,523 \\
+    Sparkov & Validation & 2019-04-02 to 2019-05-01 & 30 & 66,638 & 385 \\
+    Sparkov & Test       & 2019-05-02 to 2019-07-03 & 63 & 164,600 & 771 \\
+    Sparkov & Total      & 2019-01-02 to 2019-07-03 & 183 & 405,254 & 2,679 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Transaction and history features}
+Set A contains five features derived from the current transaction. Its amount
+feature is \(\ln(1+a)\), where \(a\) is the recorded amount. Time is encoded
+with sine and cosine pairs to preserve the adjacency of successive periods
+across midnight and across the end of the week. For a transaction at hour
+\(h\) and minute \(m\), the hour angle is
+\(\theta_h=2\pi(h+m/60)/24\). The weekday angle is
+\(\theta_w=2\pi d/7\), where \(d=0\) on Monday and \(d=6\) on Sunday.
+
+Set A+B adds five features from the same customer's or card's history in the
+same dataset. Let \(t\) be the current timestamp and \(H_w(t)\) the entity's
+transactions in \([t-w,t)\). The window includes its lower boundary.
+Table~\ref{tab:feature-definitions} defines both feature sets.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Features used in sets A and A+B}
+  \label{tab:feature-definitions}
+  \begin{tabular}{@{}lp{0.35\linewidth}p{0.53\linewidth}@{}}
+    \toprule
+    Set & Feature & Definition \\
+    \midrule
+    A & \texttt{log\_amount} & \(\ln(1+a)\). \\
+    A & \texttt{hour\_sin}, \texttt{hour\_cos} & Sine and cosine of \(\theta_h\). \\
+    A & \texttt{dow\_sin}, \texttt{dow\_cos} & Sine and cosine of \(\theta_w\). \\
+    B & \texttt{count\_1h}, \texttt{count\_24h} & Number of events in \(H_{1\mathrm{h}}(t)\) and \(H_{24\mathrm{h}}(t)\), respectively. \\
+    B & \texttt{seconds\_since\_previous} & Seconds since the latest observed event before \(t\). Missing if the entity has no earlier event. \\
+    B & \texttt{amount\_to\_median\_7d} & \(a\) divided by the median amount in \(H_{7\mathrm{d}}(t)\). Missing if the window is empty or the median is zero. \\
+    B & \texttt{missing\_history} & \(1\) when \(H_{7\mathrm{d}}(t)\) is empty and \(0\) otherwise. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A new entity has zero counts, a missing time gap and amount ratio, and a
+history flag of 1. An existing entity with no activity during the last seven
+days also has a history flag of 1. Its time gap can still be defined from an
+older transaction. The model-specific treatment of missing numeric values
+belongs to the preprocessing pipeline.
+
+\section{Worked history example and leakage checks}
+Consider a synthetic Handbook customer's first validation transaction at
+00:00 on 30 June, with amount 90. The customer's training events were
+23 June at 00:00 (amount 10), 29 June at 00:00 (20), 29 June at 23:00
+(30), and two transactions on 29 June at 23:30 (40 and 60).
+The preceding hour contains the last three events. The preceding 24 hours
+contain the last four events. The most recent timestamp is 30 minutes
+earlier, so the gap is 1,800 seconds. The seven-day window includes the
+event exactly seven days earlier and has median amount 30. The amount ratio
+is \(90/30=3\), and the history flag is 0. The feature check produced
+\((3,4,1800,3,0)\) for these five history features.
+
+Each transaction at time \(t\) uses only events strictly earlier than \(t\).
+Transactions with equal timestamps use the same prior history. Validation and
+test can use earlier events from preceding splits because those events would
+already be observable at scoring time. The binary label is used as the
+supervised target and for evaluation. The source fraud-scenario code is used
+for auditing. Model inputs are selected from the feature lists in
+Table~\ref{tab:feature-definitions}, while identifiers are used for history
+grouping, ranking tie-breaks and traceability. Fitted preprocessing
+parameters are learned from the fitting period of the corresponding experiment.
+
+We checked that adding a later transaction leaves earlier features unchanged.
+In the Sparkov audit, computing features from only the training period or
+from training plus validation reproduced the features for the same rows
+computed on the full 183 days. Adding a same-time event or a later event at a
+split boundary also left that boundary transaction's features unchanged.

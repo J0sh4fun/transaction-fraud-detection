@@ -1,0 +1,29 @@
+\chapter{Methodology and Experimental Design}
+
+\section{Candidate selection}
+Validation uses 24 candidate runs across two datasets, two feature sets and
+three algorithms. Each algorithm contributes two configurations per dataset
+and feature set. The mean number of fraud cases detected per day at a budget
+of 50 determines the selected configuration. Ties favor the smaller parameter
+value. The 12 selected configurations are refitted on the first 120 days
+before scoring the final 63 days.
+
+\section{Daily ranking and metrics}
+For each date and dataset, the amount baseline ranks by amount and each model
+ranks by risk score, both in descending order. Transaction IDs break ties in
+ascending order. Handbook IDs use numeric order and Sparkov IDs use
+lexicographic order. For a budget of \(K\), the number of reviewed transactions
+on day \(d\) is \(R_d(K)=\min(K,n_d)\), where \(n_d\) is the number of transactions
+on that day. Let \(\mathrm{TP}(K)\) be the number of confirmed frauds among
+those reviews, summed across all test days, and let \(F\) be the number of
+confirmed frauds in the test set. Over 63 test days,
+\[
+\begin{aligned}
+  \mathrm{Detections/day@50} &= \mathrm{TP}(50)/63,\\
+  \mathrm{Precision@50} &= \mathrm{TP}(50) \big/ \textstyle\sum_d R_d(50),\\
+  \mathrm{Recall@50} &= \mathrm{TP}(50)/F.
+\end{aligned}
+\]
+
+\draftnote{Describe the preprocessing used by each algorithm and list the
+candidate parameter values.}

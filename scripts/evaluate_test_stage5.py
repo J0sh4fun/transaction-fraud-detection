@@ -143,10 +143,17 @@ def summarize(root):
     return results, weeks, audit
 
 
-def plot_weekly(path, weeks):
+def plot_weekly(path, weeks, *, english=False):
     from matplotlib.figure import Figure
 
-    figure = Figure(figsize=(13, 5.3), layout="constrained")
+    figure = Figure(figsize=(9.5, 4.4) if english else (13, 5.3), layout="constrained")
+    names = {**ALGORITHM_NAMES, "amount_baseline": "Amount baseline"} if english else ALGORITHM_NAMES
+    week_label = "Test week" if english else "Tuần test"
+    daily_label = "Fraud detections per day" if english else "Ca gian lận phát hiện / ngày"
+    chart_title = (
+        "Weekly fraud detections with 50 reviews per day"
+        if english else "Phát hiện gian lận theo tuần với 50 lượt rà soát mỗi ngày"
+    )
     colors = {"amount_baseline": "#353c46", "hist_gradient_boosting": "#17769c",
               "isolation_forest": "#b3581c", "logistic_regression": "#277653"}
     for axis, dataset in zip(figure.subplots(1, 2), ("handbook", "sparkov"), strict=True):
@@ -155,16 +162,17 @@ def plot_weekly(path, weeks):
             if row["dataset"] == dataset:
                 per_model.setdefault((row["algorithm"], row["feature_set"]), []).append(row)
         for (algorithm, features), values in per_model.items():
-            label = f"{ALGORITHM_NAMES[algorithm]} {features}".strip()
+            label = f"{names[algorithm]} {features}".strip()
             axis.plot([v["week"] for v in values], [v["fraud_found_per_day_at_50"] for v in values],
                       label=label, color=colors[algorithm], linestyle={"": ":", "A": "--", "A+B": "-"}[features],
                       marker="o" if features == "A+B" else None, markersize=4, linewidth=1.7)
-        axis.set(title=dataset.capitalize(), xlabel="Tuần test", ylabel="Ca gian lận phát hiện / ngày",
+        axis.set(title=dataset.capitalize(), xlabel=week_label, ylabel=daily_label,
                  xticks=range(1, 10), ylim=(0, None))
         axis.grid(axis="y", alpha=0.25)
     handles, labels = figure.axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="outside lower center", ncols=4, frameon=False, fontsize=9)
-    figure.suptitle("Phát hiện gian lận theo tuần với 50 lượt rà soát mỗi ngày", fontsize=15)
+    figure.legend(handles, labels, loc="outside lower center", ncols=3 if english else 4,
+                  frameon=False, fontsize=9)
+    figure.suptitle(chart_title, fontsize=15)
     figure.savefig(path, dpi=180, facecolor="white")
 
 

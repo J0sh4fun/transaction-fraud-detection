@@ -1,0 +1,72 @@
+\documentclass[a4paper,12pt]{report}
+\usepackage[margin=25mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[english]{babel}
+\usepackage{amsmath,booktabs,longtable,graphicx,pdfpages}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\hypersetup{pdftitle={Transaction Fraud Detection with a Budget of 50 Alerts per Day},pdflang={en}}
+\setcounter{tocdepth}{1}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{\fill}
+
+\makeatletter
+% Read row fragments without the file hooks that interrupt TeX alignments.
+\newcommand{\tablerows}[1]{\@@input #1 }
+\makeatother
+
+\newcommand{\draftnote}[1]{%
+  \ifdefined\ReportFinal
+    \PackageError{report}{An editorial note remains in the report}{#1}%
+  \else
+    \par\medskip\noindent\textbf{Draft note.} \emph{#1}\par\medskip
+  \fi
+}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\pagestyle{empty}
+\includepdf[pages=1,pagecommand={}]{cover/cover.pdf}
+\pagestyle{plain}
+\pagenumbering{roman}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This report evaluates transaction fraud detection under a fixed operational
+budget of 50 alerts per dataset per day. The experiment compares an amount
+baseline with three machine learning algorithms on the Fraud Detection Handbook
+and Sparkov datasets. Each model is tested with transaction-level features and
+with an expanded set that includes transaction history. The evaluation measures
+detected fraud, precision and recall across 63 test days per dataset.
+
+\draftnote{Summarize the principal results and their implications after the
+results and discussion chapters have been reviewed.}
+
+\tableofcontents
+\listoftables
+\listoffigures
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01-introduction}
+\input{chapters/02-background}
+\input{chapters/03-data}
+\input{chapters/04-methodology}
+\input{chapters/05-results}
+\input{chapters/06-discussion}
+\input{chapters/07-conclusion}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\bibname}{References}
+\bibliographystyle{plainnat}
+{\raggedright
+\bibliography{references}
+}
+
+\appendix
+\input{chapters/appendices}
+\end{document}

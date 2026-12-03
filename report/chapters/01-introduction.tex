@@ -1,0 +1,36 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Problem statement}
+We study transaction fraud detection as a daily ranking problem under a
+review budget. Each method scores the transactions on each dataset and
+calendar day. The review list contains the 50 highest-scoring transactions,
+or all transactions when fewer than 50 occur. The budget of 50 is an
+experimental condition that gives every method the same review capacity.
+
+Fraud is rare in both datasets. Overall classification accuracy can therefore
+be high even when few fraud cases reach the review list. At a fixed budget, the
+position of a fraud case determines whether an investigator sees it. We measure
+mean fraud detections per day at 50 alerts, the share of alerts that contain
+fraud (Precision@50), and the share of all test frauds found (Recall@50).
+We also count the detections at ranks 51 to 100 to quantify what a higher
+budget would add to the same daily rankings.
+
+\section{Research questions}
+\begin{enumerate}
+  \item Which method detects the most fraud at 50 alerts per day on Handbook
+        and Sparkov, and how does it compare with ranking by amount?
+  \item For each algorithm and dataset, how does adding transaction history
+        change the number of fraud cases detected per day at this budget?
+  \item How many additional cases are found when the daily budget rises from
+        50 to 100 alerts?
+\end{enumerate}
+
+\section{Scope and contributions}
+The study provides two comparisons. First, it tests whether Isolation Forest,
+Logistic Regression and HistGradientBoosting find more fraud within the same
+review budget than a simple policy that prioritizes the largest transactions.
+Second, it compares each algorithm with and without transaction history to
+assess whether the observed changes are consistent across the two simulated
+datasets. Chapter~\ref{ch:data} defines the feature sets and chronological
+splits for Handbook customers and Sparkov cards.
