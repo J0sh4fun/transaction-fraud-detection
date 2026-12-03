@@ -26,7 +26,7 @@ Luồng trạng thái `Chưa làm → Đang làm → Chờ duyệt → Đạt`. 
 | 5.2 | Phân tích kết quả Sparkov và đối chiếu hai nguồn | TV2 | Ngày 17 | [Bảng 9 tuần, ba ca và so sánh hai nguồn](tv2-stage-5.md) | [Nghiệm thu bảng ngày, bảng tuần và ba ca Sparkov](tv2-stage-5.md#kết-quả-nghiệm-thu) | TV1 | Đạt |
 | 5.3 | Huấn luyện lại 12 cấu hình và chấm 63 ngày test | TV3 | Ngày 17 | [Nhật ký 12 lượt và 12 bảng điểm test 63 ngày](ml-stage-5.md) | [Đối chiếu 12 bảng điểm, 63 ngày và mã giao dịch](evaluation-stage-5.md#đối-chiếu-cho-tv3) | TV4 | Đạt |
 | 5.4 | Chạy đối chứng, tổng hợp 14 dòng và phân tích ngân sách | TV4 | Ngày 17 | [Bảng 14 dòng, Top K và biểu đồ tuần](evaluation-stage-5.md) | [Đối chiếu một ngày trên mỗi nguồn](evaluation-stage-5.md#đối-chiếu-cho-tv3) | TV3 | Đạt |
-| 6.1 | Viết phần bài toán, dữ liệu và đặc trưng | TV1 | Ngày 21 | — | — | TV2 | Chưa làm |
-| 6.2 | Viết phần phân tích lỗi và giới hạn dữ liệu | TV2 | Ngày 21 | — | — | TV1 | Chưa làm |
+| 6.1 | Viết phần bài toán, dữ liệu và đặc trưng | TV1 | Ngày 21 | [Chương 1](../report/chapters/01-introduction.tex), [Chương 3](../report/chapters/03-data.tex) | [Kiểm tra phần báo cáo của TV1](tv2-stage-6.md#mục-61--kiểm-tra-phần-báo-cáo-của-tv1) | TV2 | Đang làm (báo cáo đạt, chờ slide) |
+| 6.2 | Viết phần phân tích lỗi và giới hạn dữ liệu | TV2 | Ngày 21 | [Chương 6 và bảng ca điển hình](../report/chapters/06-discussion.tex) | [Đối chiếu ca và bảng 14 dòng](tv2-stage-6.md#mục-62--phần-báo-cáo-của-tv2) | TV1 | Đang làm (báo cáo chờ TV1 duyệt, còn slide) |
 | 6.3 | Viết phần phương pháp và kiểm tra khả năng tái lập | TV3 | Ngày 21 | [Chương 2, 4 và phụ lục tái lập](ml-stage-6.md#phạm-vi-bàn-giao) | [Nhật ký tái tạo bảng 14 dòng và 126 dòng tuần](ml-stage-6.md#nhật-ký-tái-lập-kết-quả-từ-điểm-đã-lưu) | TV4 | Chờ TV4 nghiệm thu |
 | 6.4 | Ghép báo cáo, slide, notebook demo và tổng duyệt | TV4 | Ngày 21 | — | — | TV3 | Chưa làm |
