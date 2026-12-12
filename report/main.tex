@@ -34,17 +34,26 @@
 
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-This report evaluates transaction fraud detection under a fixed operational
-budget of 50 alerts per dataset per day. The experiment compares an amount
-baseline with three machine learning algorithms on the Fraud Detection Handbook
-and Sparkov datasets. Each model is tested with transaction-level features and
-with an expanded set that includes transaction history. The evaluation measures
-detected fraud, precision and recall across 63 test days per dataset.
+We evaluate transaction fraud detection under a budget of 50 reviews per
+dataset per day. On the simulated Fraud Detection Handbook and Sparkov
+datasets, we compare ranking by transaction amount with three machine
+learning algorithms. We test each algorithm with transaction-level features
+(A) and with those features plus transaction history (A+B) over 63 test
+days per dataset.
 
-\draftnote{Summarize the principal results and their implications after the
-results and discussion chapters have been reviewed.}
+HistGradientBoosting leads at 50 alerts per day on both datasets. It finds
+1,515 frauds on Handbook with A+B (24.05 per day) and 566 on Sparkov with A
+(8.98 per day), exceeding the amount baseline by 258 and 129 detections,
+respectively. Adding history increases detections for all three algorithms
+on Handbook and decreases them for all three on Sparkov. For
+HistGradientBoosting, which uses the same leaf limit and seed for both
+feature sets, the change is \(+4.37\) detections per day on Handbook and
+\(-0.05\) on Sparkov. Increasing the budget from 50 to 100 reviews per day
+adds 156 and 82 detections for the respective leading configurations. In
+these simulations, the value of adding history depends on the dataset,
+and the extra reviews yield fewer detections per review than the first 50.
 
-\tableofcontents
+{\footnotesize\tableofcontents\clearpage}
 \listoftables
 \listoffigures
 
